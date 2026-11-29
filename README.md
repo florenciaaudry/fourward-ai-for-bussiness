@@ -1,116 +1,187 @@
 # Fourward
 
-Fourward adalah prototipe web untuk mencari inspirasi nail art berdasarkan warna, gaya, bentuk kuku, dan budget. Pengguna dapat menyimpan favorit, mencoba simulasi booking, dan mengeksplorasi konsep visual AI.
+**Aplikasi web pencarian inspirasi nail art berdasarkan preferensi dan anggaran, dengan fitur eksplorasi konsep visual AI.**
 
-**Web:** https://fourward-nails.pages.dev
+Fourward membantu pengguna memilih referensi desain yang lebih terarah sebelum berkonsultasi dengan nail artist. Pengguna dapat menjelajahi katalog, menyimpan favorit, dan mencoba simulasi booking melalui browser tanpa menginstal aplikasi.
 
-**Cakupan repositori publik:** kode, metadata katalog, skema database, tes, dan dokumentasi. Foto katalog dan foto tangan tidak disertakan dalam commit. Web yang sudah dideploy tetap memakai asetnya sendiri. Untuk menghasilkan deployment lengkap dari clone baru, pemilik proyek perlu memulihkan aset lokal yang diizinkan; lihat bagian aset di bawah.
+**[Buka aplikasi Fourward](https://fourward-nails.pages.dev)**
 
-## Tim
+Proyek mata kuliah **Kecerdasan Artifisial untuk Bisnis**, Program Studi Sistem Informasi, **UPH Kampus Medan**.
 
-- Beatrice Agatha Lai
-- Florencia Audry
-- Merlyn Angelica
-- Stanley Frankle Lim
+## Masalah dan solusi
 
-Proyek akademik AI for Business, Program Studi Sistem Informasi, UPH Kampus Medan. Pembagian kontribusi individual perlu dikonfirmasi tim dalam laporan UAS.
+Referensi nail art sering tersebar di berbagai media sosial. Pengguna perlu membandingkan warna, gaya, bentuk kuku, dan harga secara manual sebelum menemukan desain yang sesuai. Ide desain juga perlu dijelaskan kembali kepada nail artist.
 
-## Fitur dan status
+Fourward menggabungkan pemilihan preferensi, pencarian referensi, penyimpanan favorit, dan eksplorasi visual dalam satu alur. Katalog membantu mempersempit pilihan, sedangkan AI concept membantu mengeksplorasi ide visual yang belum tersedia dalam katalog. Manfaat terhadap waktu konsultasi dan kepuasan pelanggan masih memerlukan pengukuran bersama mitra salon.
 
-- **Find my style:** pencocokan katalog berdasarkan preferensi dan batas anggaran. Alternatif yang tidak persis sesuai dijelaskan sebagai alternatif. Pencocokan ini berbasis aturan, bukan pelatihan model rekomendasi.
-- **Collection:** 57 referensi desain dengan filter warna, gaya, motif, dan harga indikatif.
-- **Warna:** 48 warna bernama, pilihan Multi-color, dan input warna HEX.
-- **Favorites:** menyimpan referensi berdasarkan sesi anonim pengunjung.
-- **Bookings:** simulasi yang disimpan dalam sesi. Tidak mengirim pesanan ke salon, menerima pembayaran, atau menjamin ketersediaan layanan.
-- **AI concept:** pengeditan konsep kuku pada foto tangan tetap. Tersedia template perempuan/laki-laki dan pilihan Oval/Square dalam area kuku asli. Fitur ini masih eksperimental.
+## Fitur utama
 
-**Batasan hasil AI yang diketahui:** uji langsung 21 November 2026 berhasil menghasilkan gambar, tetapi masih ditemukan perbedaan warna antarkuku, sisa warna lama, dan tepi mask yang kurang rapi. Pemeriksa vision pernah meloloskan hasil dengan cacat tersebut. Lulus tes kode atau pemeriksaan otomatis tidak membuktikan kualitas visual semua kombinasi. Hasil perlu diperiksa manusia sebelum dijadikan referensi konsultasi.
+| Fitur | Fungsi |
+| --- | --- |
+| **Find my style** | Mencocokkan referensi berdasarkan warna, gaya, bentuk kuku, dan batas budget. |
+| **Collection** | Menampilkan 57 referensi nail art dengan filter warna, gaya, motif, dan urutan harga. |
+| **Pilihan warna** | Menyediakan 48 warna bernama, opsi Multi-color, serta input HEX untuk warna custom. |
+| **Favorites** | Menyimpan desain pilihan agar dapat dibuka kembali dalam sesi browser yang sama. |
+| **Simulasi booking** | Menyimpan pilihan desain, nickname opsional, tanggal, dan waktu sebagai demonstrasi alur reservasi. |
+| **AI concept** | Mengeksplorasi desain kuku pada dua foto template tangan, dengan pilihan Oval atau Square dalam area kuku asli. |
+| **Penyimpanan sesi** | Menyinkronkan preferensi, favorit, dan simulasi booking ke Cloudflare D1 berdasarkan sesi pengunjung. |
 
-## Arsitektur
+Pencocokan katalog menggunakan aturan preferensi dan budget; fitur ini tidak diklaim sebagai model rekomendasi yang dilatih. Jika tidak ada kecocokan persis, aplikasi menjelaskan pilihan sebagai alternatif. Harga pada katalog merupakan referensi konsultasi. Simulasi booking belum terhubung ke operasional salon atau pembayaran.
 
-```text
-Browser (HTML, CSS, JavaScript)
-  -> /api/state       -> Cloudflare D1: visitor_sessions
-  -> /api/nail-edit   -> Cloudflare D1: image_requests
-                     -> Workers AI: image editing
-                     -> browser: masked compositing
-                     -> Workers AI: vision review
-  -> /api/nail-image  -> legacy backend, jika dikonfigurasi
+## Alur penggunaan
+
+1. Buka **Find my style**, lalu pilih warna, gaya, bentuk kuku, dan budget.
+2. Tampilkan rekomendasi dan periksa penjelasan kecocokan atau alternatifnya.
+3. Buka detail desain, lalu simpan pilihan ke **Favorites**.
+4. Coba simulasi booking untuk melihat kelanjutan alur pemilihan desain.
+5. Gunakan **AI concept** untuk eksplorasi visual tambahan dan periksa hasilnya sebelum dijadikan referensi konsultasi.
+
+## Teknologi dan arsitektur
+
+| Komponen | Teknologi |
+| --- | --- |
+| Antarmuka | HTML, CSS, JavaScript |
+| Hosting web | Cloudflare Pages |
+| API | Cloudflare Pages Worker |
+| Database | Cloudflare D1 dengan skema SQL |
+| Pengeditan konsep AI | FLUX.2 Klein 4B melalui Cloudflare Workers AI |
+| Pemeriksaan visual otomatis | Llama 3.2 11B Vision Instruct melalui Cloudflare Workers AI |
+| Build dan pengujian | Node.js 24, Node Test Runner, dan SQLite |
+
+```mermaid
+flowchart TD
+    A[Pengguna melalui browser] --> B[Antarmuka Fourward]
+    B --> C[Pencocokan katalog berdasarkan aturan]
+    B <--> D[API pada Cloudflare Pages Worker]
+    D <--> E[Cloudflare D1]
+    D <--> F[Workers AI untuk edit gambar dan review]
+    F --> G[Penggabungan area kuku di browser]
+    G --> D
+    D --> H[Konsep yang lolos pemeriksaan atau pesan kegagalan]
 ```
 
-Hosting menggunakan Cloudflare Pages. Build menghasilkan advanced-mode Pages Worker `_worker.js`; hanya jalur `/api/*` diteruskan ke Worker. File statis dilayani melalui `env.ASSETS`.
+### Proses AI concept
 
-Editor baru menggunakan `@cf/black-forest-labs/flux-2-klein-4b` dan pemeriksa `@cf/meta/llama-3.2-11b-vision-instruct`. Model editor menerima foto referensi; ini **bukan endpoint inpainting dengan input mask native**. Browser menggabungkan hasil hanya pada mask kuku dan mempertahankan piksel di luar mask. Akurasi batas mask dan desain tetap memerlukan evaluasi.
+1. API memvalidasi preferensi, template, catatan, dan batas pemakaian, lalu mencatat permintaan pada D1.
+2. Model gambar mengolah foto referensi berdasarkan pilihan pengguna.
+3. Browser menggabungkan hasil pada mask kuku. Piksel di luar mask dipertahankan dari foto asli.
+4. Hasil gabungan dikirim untuk pemeriksaan vision. Aplikasi menampilkan hasil setelah pemeriksaan diterima dan hash gambar sesuai; kegagalan ditampilkan sebagai pesan kegagalan.
 
-### Alur AI concept
+Model gambar yang digunakan adalah editor berbasis foto referensi, bukan endpoint inpainting dengan input mask native. Tim menggunakan model pralatih, tanpa pelatihan model dari nol atau implementasi RAG.
 
-1. Validasi warna, gaya, bentuk, template, catatan, dan identitas permintaan.
-2. Catat permintaan pada D1 setelah pemeriksaan batas pemakaian.
-3. Kirim foto referensi ke editor gambar.
-4. Gabungkan area kuku dengan foto asli di browser, lalu kirim hasil untuk pemeriksaan vision.
-5. Tampilkan hasil hanya setelah review diterima dan hash gambar sesuai. Jika gagal, tampilkan pesan kegagalan, bukan gambar katalog yang diberi label hasil generasi.
+## Database dan sesi pengguna
 
-Jalur `/api/nail-edit` membatasi 50 percobaan bersama per rolling 24 jam dan jeda 30 detik per sesi. Permintaan gagal juga dapat menghabiskan kuota. Kuota penyedia terpisah; 50 hasil yang diterima tidak dijamin. Jalur legacy memiliki pembatasan tersendiri.
+| Tabel | Isi utama |
+| --- | --- |
+| `visitor_sessions` | Hash identitas sesi, preferensi, favorit, simulasi booking, serta waktu pembuatan dan pembaruan. |
+| `image_requests` | Identitas permintaan, sesi, waktu, status proses, alasan kegagalan, dan kode penyedia bila tersedia. |
 
-## Struktur proyek
+Cookie sesi menggunakan `HttpOnly`, `Secure`, dan `SameSite=Lax`. Setiap permintaan data dibatasi pada sesi yang sesuai. Browser atau perangkat berbeda memperoleh sesi berbeda. Browser storage berfungsi sebagai cache atau fallback sementara; antarmuka menampilkan status sinkronisasi database.
+
+Tombol sesi baru menghapus data sesi tersebut dan mengganti cookie. Aplikasi tidak mengumpulkan email, password, nomor telepon, atau pembayaran. Tabel log permintaan AI tidak menyimpan prompt maupun gambar. Foto dan catatan yang diproses model dikirim ke layanan penyedia AI.
+
+## Struktur repositori
 
 ```text
-public/                 antarmuka, katalog, dan aset gambar
-worker/api.js           API sesi dan routing
-worker/template-edit.js editor AI berbasis foto referensi dan review
-worker/images.js        integrasi jalur gambar legacy
-drizzle/                skema/migrasi D1
-tests/                  pengujian aturan, database, warna, dan AI
-build-pages.mjs         build folder upload Cloudflare Pages
-preview-server.mjs      pratinjau file statis lokal
+public/
+  app.js                 navigasi dan alur aplikasi
+  catalog.js             pengurutan katalog
+  color-options.js       pilihan warna dan validasi HEX
+  designs.js             metadata referensi desain
+  hand-templates.js      koordinat mask dan penggabungan piksel
+  template-image-ui.js   antarmuka editor konsep AI
+  cloud.js               sinkronisasi data sesi
+worker/
+  api.js                 API sesi, validasi data, dan routing
+  template-edit.js       integrasi editor AI dan pemeriksaan visual
+  images.js              integrasi jalur gambar sebelumnya
+  
+drizzle/                 migrasi database D1
+tests/                   pengujian logika, database, dan alur AI
+assets-manifest.json     daftar aset foto yang diperlukan
+build-pages.mjs          pembentukan folder deployment Pages
+preview-server.mjs       server pratinjau statis lokal
 ```
 
-## Menjalankan dan menguji
+## Menjalankan proyek
 
-Gunakan Node.js 24 atau versi kompatibel yang menyediakan `node:sqlite`.
+### Persyaratan
 
-`npm test` dapat dijalankan tanpa foto: pemeriksaan file gambar ditandai dilewati sampai aset dipulihkan. Tes logika, database, dan alur API tetap berjalan. `npm run build` sengaja menolak build jika aset belum lengkap, supaya folder yang tidak memiliki gambar tidak terunggah sebagai versi produksi.
+- **Node.js 24**.
+- Aset foto proyek yang penggunaannya telah diizinkan.
+- Akun Cloudflare dengan binding D1 dan Workers AI untuk menjalankan API database serta AI.
+
+Repositori publik memuat kode, skema, metadata, dan tes. Foto katalog serta foto template tangan dikelola terpisah. Daftar 59 file foto yang dibutuhkan tersedia pada `assets-manifest.json`; tempatkan aset yang diizinkan pada jalur `public/assets/` sesuai daftar tersebut sebelum build. Foto tidak otomatis diunduh oleh kode. Deployment web yang sudah aktif tetap menggunakan asetnya sendiri.
+
+### Perintah
 
 ```sh
+git clone https://github.com/florenciaaudry/fourward-ai-for-bussiness.git
+cd fourward-ai-for-bussiness
 npm test
+```
+
+Setelah aset foto tersedia:
+
+```sh
 npm run build
 npm run preview
 ```
 
-Pratinjau terbuka di http://127.0.0.1:4173. Server pratinjau hanya melayani file statis; API database dan AI memerlukan binding Cloudflare dan tidak tersedia melalui server statis ini.
+Pratinjau lokal tersedia di `http://127.0.0.1:4173`. Server ini hanya melayani file statis. Penggunaan database dan AI memerlukan lingkungan Cloudflare dengan binding yang sesuai.
 
-Pengujian mencakup kombinasi preferensi dan budget, validasi input, baca/tulis SQLite, isolasi sesi, reset sesi, batas penggunaan, kegagalan penyedia, review yang terikat pada permintaan, serta penggabungan piksel mask. Respons model dalam tes API disimulasikan. Tes tersebut tidak mengukur kepuasan pengguna, ROI salon, atau kualitas visual AI di produksi.
+Build menghasilkan folder `dist/` berisi aset web, `_worker.js`, dan `_routes.json`. Build akan berhenti bila aset foto belum lengkap agar deployment tanpa gambar tidak terunggah secara tidak sengaja.
 
 ## Deployment Cloudflare Pages
 
-1. Jalankan `npm run build`.
-2. Buat/pilih database D1. Pada database baru, jalankan isi `drizzle/0000_visitor_sessions.sql` lalu `drizzle/0001_image_requests.sql` satu kali sesuai urutannya. Jangan menjalankan ulang migrasi yang sudah diterapkan tanpa memeriksa skema.
-3. Pada pengaturan produksi proyek Pages, tambahkan binding D1 bernama **DB** dan Workers AI bernama **AI**. Ikuti ketentuan akses model pada akun penyedia.
-4. Unggah **folder `dist`** melalui Pages Upload assets/Create deployment, pilih Production, lalu deploy. Sertakan `_worker.js` dan `_routes.json`. Binding baru berlaku pada deployment berikutnya.
-5. Buka `/api/health`; status database hanya dilaporkan terhubung setelah query D1 berhasil. Periksa juga alur preferensi, favorit, dan muat ulang halaman.
-6. Uji satu konsep AI secara langsung dan periksa semua kuku secara manual sebelum digunakan untuk demonstrasi.
+1. Buat database D1 dan jalankan migrasi pada database baru sesuai urutan:
+   - `drizzle/0000_visitor_sessions.sql`
+   - `drizzle/0001_image_requests.sql`
+2. Pada pengaturan produksi proyek Pages, tambahkan binding:
 
-Jalur lama `/api/nail-image` menggunakan variabel `FOURWARD_IMAGE_BACKEND_URL` bila masih diperlukan. Backend legacy merupakan layanan terpisah; meng-clone repositori ini tidak otomatis menyediakan layanan tersebut. Jalur `/api/nail-edit` memakai binding `AI` langsung.
+   | Nama binding | Jenis |
+   | --- | --- |
+   | `DB` | Database Cloudflare D1 |
+   | `AI` | Cloudflare Workers AI |
 
-Tidak ada API key yang diperlukan di frontend. Masukkan secret layanan tambahan melalui pengaturan secret Cloudflare, bukan GitHub atau kode browser. Mengunggah kode ke GitHub tidak dengan sendirinya melakukan deployment ulang ke Pages.
+3. Pastikan akses model pada akun penyedia tersedia, lalu jalankan `npm run build`.
+4. Unggah folder `dist/` melalui **Create deployment**, pilih **Production**, lalu deploy.
+5. Periksa `/api/health`, penyimpanan preferensi, favorit, dan muat ulang halaman. Status database terhubung hanya diberikan setelah query D1 berhasil.
+6. Uji keluaran AI secara langsung dan lakukan pemeriksaan visual manusia.
 
-## Data dan privasi
+Migrasi yang sudah diterapkan tidak perlu dijalankan ulang tanpa memeriksa skema. Binding baru berlaku pada deployment berikutnya. Push ke GitHub tidak otomatis memperbarui deployment Pages yang menggunakan unggah manual.
 
-Preferensi, favorit, dan simulasi booking disimpan dalam `visitor_sessions`. Cookie sesi acak menggunakan HttpOnly, Secure, dan SameSite=Lax; database menyimpan hash identitas sesi. Data hanya dimuat untuk sesi yang sesuai. Browser/perangkat berbeda memperoleh sesi berbeda.
+Jalur AI utama menggunakan `/api/nail-edit` dan binding `AI` langsung. Integrasi sebelumnya pada `/api/nail-image` tetap memerlukan layanan backend terpisah yang dipilih melalui `FOURWARD_IMAGE_BACKEND_URL`. Konfigurasi akun, secret, dan data pengunjung tidak disertakan dalam repositori.
 
-Browser storage menjadi cache/fallback sementara; antarmuka menunjukkan status sinkronisasi. Tombol sesi baru menghapus rekaman sesi tersebut dan mengganti cookie. Aplikasi tidak meminta email, password, nomor telepon, atau pembayaran. Nickname pada simulasi booking bersifat opsional.
+## Pengujian
 
-Tabel `image_requests` mencatat status, waktu, dan alasan kegagalan, bukan prompt atau gambar. Foto dan catatan yang diproses AI tetap dikirim ke layanan penyedia model; jangan masukkan data sensitif dalam catatan desain. Data pengunjung, database ekspor, konfigurasi akun hosting, dan credential tidak disertakan dalam repositori ini.
+Jalankan seluruh pengujian dengan:
 
-## Referensi gambar dan hak penggunaan
+```sh
+npm test
+```
 
-File `assets-manifest.json` hanya berisi daftar nama file yang dibutuhkan, tanpa data gambar. Sebelum build, salin aset yang diizinkan dari salinan kerja milik tim ke jalur `public/assets/` yang tercantum pada manifest, termasuk subfolder `templates/`. Untuk proyek ini, folder aset tetap tersedia pada salinan kerja lokal dan deployment yang sudah ada. Jangan mengambil atau mempublikasikan ulang foto hanya karena tautan sumbernya tercantum. Git mengabaikan file foto agar tidak ikut ter-push secara tidak sengaja.
+Pengujian mencakup pencocokan preferensi dan budget, validasi warna, persistensi SQLite, isolasi sesi, reset sesi, penanganan kegagalan penyedia, batas pemakaian, keterikatan review terhadap permintaan, dan perlindungan piksel di luar mask kuku.
 
-Foto katalog merupakan referensi desain, bukan bukti layanan salon atau gambar hasil generasi aplikasi. Metadata sumber tersedia pada entri yang memiliki `source`/`sourceUrl` di `public/designs.js` dan ditampilkan sebagai tautan sumber bila tersedia. Foto tangan editor diberikan sebagai referensi proyek. Pencantuman sumber tidak berarti lisensi komersial telah diperoleh; izin aset perlu diperiksa sebelum distribusi komersial. Tidak ada lisensi open-source umum yang diasumsikan untuk foto pihak ketiga.
+**Verifikasi kode publik pada 29 November 2026:** 29 pengujian terdaftar, **28 lulus**, **1 dilewati**, dan **0 gagal**. Pemeriksaan file foto dilewati saat aset terpisah belum dipulihkan. Pada salinan kerja dengan aset tersedia, build Pages dan pemeriksaan sintaks Worker berhasil.
 
-## Rencana pengembangan
+Tes API menggunakan respons model yang disimulasikan. Hasil tes kode tidak menjadi ukuran kualitas gambar AI, kepuasan pelanggan, atau ROI bisnis.
 
-- Memperbaiki keseragaman warna, ketepatan mask dan kesesuaian bentuk kuku.
-- Mengevaluasi hasil AI pada kedua template dengan penilaian manusia.
-- Mengukur waktu konsultasi dan kesesuaian rekomendasi melalui pilot mitra.
-- Memvalidasi lisensi aset serta kebutuhan integrasi harga, jadwal, dan booking salon yang sebenarnya.
+## Batasan dan pengembangan berikutnya
+
+- **Kualitas konsep AI:** uji visual berhasil menghasilkan gambar, tetapi keseragaman warna, sisa warna lama, dan tepi kuku masih perlu diperbaiki. Pemeriksaan otomatis dapat meloloskan detail yang kurang tepat, sehingga hasil perlu dinilai manusia.
+- **Bentuk dan template:** editor dibatasi pada dua foto tangan serta Oval/Square dalam area kuku asli. Kualitas seluruh kombinasi belum tervalidasi.
+- **Kuota:** jalur editor membatasi 50 percobaan bersama per rolling 24 jam dan jeda 30 detik per sesi. Kuota penyedia berlaku terpisah; jumlah hasil yang berhasil tidak dijamin.
+- **Operasional bisnis:** booking, harga layanan aktual, jadwal salon, dan manfaat bisnis perlu divalidasi melalui integrasi dan pilot mitra.
+- **Aset:** sumber referensi dicantumkan pada metadata katalog bila tersedia. Pencantuman sumber tidak menggantikan izin penggunaan komersial foto.
+
+Prioritas pengembangan selanjutnya adalah memperbaiki mutu visual AI, memperluas pengujian manusia, serta memvalidasi alur konsultasi bersama salon sebelum integrasi booking nyata.
+
+## Tim pengembang
+
+- **Beatrice Agatha Lai**
+- **Florencia Audry**
+- **Merlyn Angelica**
+- **Stanley Frankle Lim**
+
+Program Studi Sistem Informasi, UPH Kampus Medan.
