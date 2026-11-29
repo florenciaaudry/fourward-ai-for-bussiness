@@ -1,0 +1,1 @@
+{"name":"fourward-expo","version":"1.0.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"test":"node --test tests/*.test.mjs","build":"node build-pages.mjs","preview":"node preview-server.mjs"}}
